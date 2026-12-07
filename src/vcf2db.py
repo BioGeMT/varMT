@@ -86,7 +86,7 @@ def process_data(vcf_path: str, db_name: str, db_user: str, db_password: str, db
                                 ))
 
                         ac_info = record.info['AC']
-                        if isinstance(ac_info, list):
+                        if isinstance(ac_info, tuple):
                             allele_count = ac_info[i]
                         else:
                             allele_count = ac_info

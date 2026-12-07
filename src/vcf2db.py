@@ -36,6 +36,8 @@ def process_data(vcf_path: str, db_name: str, db_user: str, db_password: str, db
 
                 # Parse CSQ header once per file
                 csq_index = parse_csq_header(vcf.header) if 'CSQ' in vcf.header.info else None
+                if csq_index is None:
+                    logging.warning(f"{vcf_file} has no VEP CSQ annotation: genes, consequences and HGVS will not be stored")
 
                 sample_count = len(vcf.header.samples)
                 cur.execute(insert_collection(), (sample_count,))
@@ -50,7 +52,7 @@ def process_data(vcf_path: str, db_name: str, db_user: str, db_password: str, db
                     cur.execute(insert_variant_location(), (chromosome, position, reference, ref_genome))
                     var_location_id = cur.fetchone()[0]
 
-                    csq_annotations = record.info.get("CSQ", None)
+                    csq_annotations = record.info.get("CSQ") if csq_index else None
 
                     if csq_annotations and csq_index:
                         gene_symbols = extract_gene_symbols_from_csq(csq_annotations, csq_index)

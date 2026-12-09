@@ -32,12 +32,21 @@ def get_variants_advanced_search():
     """
     return """
     WITH selected AS (
-        SELECT DISTINCT v.id AS variant_id, g.symbol AS gene
+        SELECT DISTINCT v.id AS variant_id
         FROM variant_locations vl
         JOIN variants v ON vl.id = v.variant_location_id
         LEFT JOIN gene_locations gl ON vl.id = gl.variant_location_id
         LEFT JOIN genes g ON gl.gene_id = g.id
         {where_clause}
+    ),
+    -- All genes of each variant, independent of a gene filter in where_clause
+    gene_lists AS (
+        SELECT s.variant_id, string_agg(DISTINCT g.symbol, ', ' ORDER BY g.symbol) AS gene
+        FROM selected s
+        JOIN variants v ON v.id = s.variant_id
+        JOIN gene_locations gl ON gl.variant_location_id = v.variant_location_id
+        JOIN genes g ON g.id = gl.gene_id
+        GROUP BY s.variant_id
     ),
     stats AS (
         SELECT
@@ -58,7 +67,7 @@ def get_variants_advanced_search():
         FROM stats
     )
     SELECT
-        s.gene,
+        gls.gene,
         vl.chromosome,
         vl.position,
         vl.reference_allele,
@@ -75,6 +84,7 @@ def get_variants_advanced_search():
     JOIN bounds b ON b.variant_id = s.variant_id
     JOIN variants v ON v.id = s.variant_id
     JOIN variant_locations vl ON vl.id = v.variant_location_id
+    LEFT JOIN gene_lists gls ON gls.variant_id = s.variant_id
     LEFT JOIN (
         SELECT DISTINCT variant_id, transcript_id, hgvs_c, hgvs_p, consequence, impact
         FROM variant_vep_annotations

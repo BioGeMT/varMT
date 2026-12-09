@@ -4,6 +4,7 @@ import glob
 from vcf2db_cli import setup_args
 from utils.db_utils import *
 from utils.setup_logging import setup_logging
+from utils.chromosomes import normalize_chromosome
 from utils.vep_utils import parse_csq_header, extract_gene_symbols_from_csq, extract_rsid_from_csq, extract_annotations_from_csq
 
 import pysam
@@ -45,7 +46,7 @@ def process_data(vcf_path: str, db_name: str, db_user: str, db_password: str, db
 
                 processed = 0
                 for record in vcf:
-                    chromosome = record.chrom
+                    chromosome = normalize_chromosome(record.chrom)
                     position = record.pos
                     reference = record.ref
 

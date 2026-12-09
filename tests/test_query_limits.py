@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 
 from utils import csv_parser
 from utils.query_limits import validate_query_window
+from utils.chromosomes import normalize_chromosome
 from utils.csv_parser import build_query_conditions, validate_csv_data, REQUIRED_COLUMNS
 
 MAX_QUERY_BASES = 5000  # Fixed test policy, independent of deployment configuration.
@@ -23,7 +24,14 @@ class TestQueryLimits(unittest.TestCase):
             validate_query_window('1', 100, 5100, limit=MAX_QUERY_BASES)
 
     def test_single_position(self):
-        self.assertEqual(validate_query_window('chrX', 100, 100, limit=MAX_QUERY_BASES), ('chrX', 100, 100))
+        self.assertEqual(validate_query_window('chrX', 100, 100, limit=MAX_QUERY_BASES), ('X', 100, 100))
+
+    def test_chromosome_names_normalized(self):
+        for name, expected in [('19', '19'), ('chr19', '19'), ('CHR19', '19'), ('chrM', 'MT'), ('MT', 'MT'), (' chrX ', 'X')]:
+            with self.subTest(name=name):
+                self.assertEqual(normalize_chromosome(name), expected)
+        df = pd.DataFrame([{'gene_symbol': None, 'rs_id': None, 'chromosome': 'chr19', 'start_position': 100, 'end_position': 200}])
+        self.assertEqual(build_query_conditions(df)[1], ['19', 100, 200])
 
     def test_missing_interval_parts(self):
         for window in [('', 1, 100), ('1', None, 100), ('1', 100, None)]:

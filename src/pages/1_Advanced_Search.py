@@ -9,6 +9,7 @@ from queries.variant_queries import get_variants_advanced_search, frequency_bin_
 from utils.csv_parser import validate_csv_columns, get_required_columns, validate_csv_data, build_query_conditions
 from utils.browser_policy import MAX_QUERY_BASES, MIN_MAF
 from utils.query_limits import validate_query_window
+from utils.chromosomes import normalize_chromosome
 from utils.auth import auth_sidebar, require_login
 from utils.query_log import rate_limit_message, log_query
 from utils.frequency_bins import frequency_bins, frequency_bin, bin_range
@@ -242,7 +243,7 @@ if search_button:
 
     # Window recorded in the search log
     if use_csv_search:
-        search = ('csv', str(csv_df['chromosome'].iloc[0]).strip(),
+        search = ('csv', normalize_chromosome(csv_df['chromosome'].iloc[0]),
                   int(csv_df['start_position'].min()), int(csv_df['end_position'].max()), None)
     else:
         search = ('manual', *validate_query_window(chromosome, start_pos, end_pos, limit=MAX_QUERY_BASES),

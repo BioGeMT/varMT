@@ -3,6 +3,7 @@ import pandas as pd
 from typing import List, Tuple
 from .browser_policy import MAX_QUERY_BASES
 from .query_limits import validate_query_window
+from .chromosomes import normalize_chromosome
 
 REQUIRED_COLUMNS = ['gene_symbol', 'rs_id', 'chromosome', 'start_position', 'end_position']
 
@@ -142,7 +143,7 @@ def build_query_conditions(df: pd.DataFrame) -> Tuple[List[str], List]:
         if has_chr and has_start and has_end:
             row_conditions.append("vl.chromosome = %s AND vl.position BETWEEN %s AND %s")
             params.extend([
-                str(row['chromosome']).strip(),
+                normalize_chromosome(row['chromosome']),
                 int(row['start_position']),
                 int(row['end_position'])
             ])

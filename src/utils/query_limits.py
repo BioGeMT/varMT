@@ -1,3 +1,5 @@
+from .chromosomes import normalize_chromosome
+
 VALID_CHROMOSOMES = {str(i) for i in range(1, 23)} | {'X', 'Y', 'MT'}
 
 
@@ -8,8 +10,8 @@ def validate_query_window(chromosome, start, end, limit: int) -> tuple[str, int,
     if chromosome is None or not str(chromosome).strip() or start is None or end is None:
         raise ValueError("Chromosome, start position, and end position are required for every search.")
 
-    chromosome = str(chromosome).strip()
-    if chromosome.removeprefix('chr') not in VALID_CHROMOSOMES:
+    chromosome = normalize_chromosome(chromosome)
+    if chromosome not in VALID_CHROMOSOMES:
         raise ValueError("Chromosome must be 1-22, X, Y, or MT (optionally prefixed with chr).")
 
     positions = []

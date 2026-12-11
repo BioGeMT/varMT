@@ -73,6 +73,7 @@ def get_variants_advanced_search():
         vl.reference_allele,
         v.alternate_allele,
         v.rs_id,
+        v.vrs_id,
         ROUND(1 - b.af_max, 4) AS ref_allele_freq,
         ROUND(b.af_max, 4) AS alt_allele_freq,
         vva.transcript_id,

@@ -299,7 +299,7 @@ if search_button:
                 )
                 summary = summary.rename(columns={
                     'gene': 'Gene', 'chromosome': 'Chr', 'position': 'Position',
-                    'reference_allele': 'Ref', 'alternate_allele': 'Alt', 'rs_id': 'RS ID',
+                    'reference_allele': 'Ref', 'alternate_allele': 'Alt', 'rs_id': 'RS ID', 'vrs_id': 'VRS ID',
                     'alt_allele_freq': 'Alt Freq (MT)', 'gnomad_url': 'gnomAD',
                 })
                 # Only the bin leaves the server; exact frequencies are never displayed

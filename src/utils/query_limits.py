@@ -1,6 +1,18 @@
+import re
+
 from .chromosomes import normalize_chromosome
 
+VRS_ALLELE_ID = re.compile(r'ga4gh:VA\.[A-Za-z0-9_-]{32}')
+
 VALID_CHROMOSOMES = {str(i) for i in range(1, 23)} | {'X', 'Y', 'MT'}
+
+
+def validate_vrs_id(vrs_id) -> str:
+    """Require a GA4GH VRS Allele ID, e.g. ga4gh:VA.kmo9jn9PegqLrQdyuB_QONQd_IPMeWEt."""
+    vrs_id = str(vrs_id or '').strip()
+    if not VRS_ALLELE_ID.fullmatch(vrs_id):
+        raise ValueError("A VRS ID must look like ga4gh:VA. followed by 32 characters.")
+    return vrs_id
 
 
 def validate_query_window(chromosome, start, end, limit: int) -> tuple[str, int, int]:

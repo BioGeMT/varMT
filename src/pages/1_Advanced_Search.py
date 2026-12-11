@@ -8,7 +8,7 @@ from utils.streamlit_db import DatabaseClient
 from queries.variant_queries import get_variants_advanced_search, frequency_bin_filter
 from utils.csv_parser import validate_csv_columns, get_required_columns, validate_csv_data, build_query_conditions
 from utils.browser_policy import MAX_QUERY_BASES, MIN_MAF
-from utils.query_limits import validate_query_window
+from utils.query_limits import validate_query_window, validate_vrs_id
 from utils.chromosomes import normalize_chromosome
 from utils.auth import auth_sidebar, require_login
 from utils.query_log import rate_limit_message, log_query
@@ -130,6 +130,11 @@ with st.expander("📁 Bulk Search via CSV Upload", expanded=False):
         except Exception as e:
             st.error(f"❌ Error processing CSV: {str(e)}")
 
+with st.expander("🔎 Search by VRS ID", expanded=False):
+    st.markdown("Look up one variant by its [GA4GH VRS](https://vrs.ga4gh.org/) Allele ID (VRS 2.0), e.g. `ga4gh:VA.kmo9jn9PegqLrQdyuB_QONQd_IPMeWEt`.")
+    vrs_input = st.text_input("VRS ID")
+    vrs_button = st.button("Search VRS ID")
+
 st.divider()
 
 # Manual Search form
@@ -185,8 +190,11 @@ def build_query_and_params(use_csv=False):
     where_parts = []
     params = []
 
+    if vrs_search:
+        where_parts.append("v.vrs_id = %s")
+        params.append(validate_vrs_id(vrs_input))
     # Use CSV conditions if available
-    if use_csv and csv_conditions:
+    elif use_csv and csv_conditions:
         # Combine all CSV row conditions with OR
         where_parts.append("(" + " OR ".join(csv_conditions) + ")")
         params.extend(csv_params)
@@ -211,7 +219,7 @@ def build_query_and_params(use_csv=False):
 
     # Frequency filter on whole bins (optional - only applied if user narrows the range)
     freq_filter = ""
-    if (first_bin, last_bin) != (bin_labels[0], bin_labels[-1]):
+    if not vrs_search and (first_bin, last_bin) != (bin_labels[0], bin_labels[-1]):
         lower, upper, upper_inclusive = bin_range(first_bin, last_bin)
         freq_filter = frequency_bin_filter(upper_inclusive)
         params.extend([lower, upper])
@@ -221,11 +229,12 @@ def build_query_and_params(use_csv=False):
 
     return final_query, tuple(params)
 
-if search_button:
-    # Determine search mode: CSV or manual
-    use_csv_search = csv_conditions is not None and len(csv_conditions) > 0
+vrs_search = vrs_button and not search_button
+if search_button or vrs_search:
+    # Determine search mode: VRS ID, CSV or manual
+    use_csv_search = not vrs_search and csv_conditions is not None and len(csv_conditions) > 0
 
-    if uploaded_file and not use_csv_search:
+    if uploaded_file and not use_csv_search and not vrs_search:
         st.error("Please correct the uploaded CSV before searching.")
         st.session_state.pop('search_results', None)
         st.session_state.pop('search_summary', None)
@@ -234,15 +243,21 @@ if search_button:
     # Validate before executing any variant query.
     if not use_csv_search:
         try:
-            validate_query_window(chromosome, start_pos, end_pos, limit=MAX_QUERY_BASES)
+            if vrs_search:
+                validate_vrs_id(vrs_input)
+            else:
+                validate_query_window(chromosome, start_pos, end_pos, limit=MAX_QUERY_BASES)
         except ValueError as error:
             st.error(str(error))
             st.session_state.pop('search_results', None)
             st.session_state.pop('search_summary', None)
             st.stop()
 
-    # Window recorded in the search log
-    if use_csv_search:
+    # Window (or VRS ID) recorded in the search log
+    search_vrs_id = validate_vrs_id(vrs_input) if vrs_search else None
+    if vrs_search:
+        search = ('vrs', None, None, None, None)
+    elif use_csv_search:
         search = ('csv', normalize_chromosome(csv_df['chromosome'].iloc[0]),
                   int(csv_df['start_position'].min()), int(csv_df['end_position'].max()), None)
     else:
@@ -252,13 +267,13 @@ if search_button:
     with closing(db.raw_connection()) as log_conn:
         limit_message = rate_limit_message(log_conn, st.user.sub)
         if limit_message:
-            log_query(log_conn, st.user.sub, *search, allowed=False)
+            log_query(log_conn, st.user.sub, *search, allowed=False, vrs_id=search_vrs_id)
             st.error(limit_message)
             st.session_state.pop('search_results', None)
             st.session_state.pop('search_summary', None)
             st.stop()
 
-    if use_csv_search or (gene_symbol and gene_symbol.strip()) or chromosome or start_pos is not None or end_pos is not None:
+    if vrs_search or use_csv_search or (gene_symbol and gene_symbol.strip()) or chromosome or start_pos is not None or end_pos is not None:
         try:
             with st.spinner("Searching database..."):
                 query, params = build_query_and_params(use_csv=use_csv_search)
@@ -266,7 +281,7 @@ if search_button:
 
             variant_count = len(results.drop_duplicates(subset=['chromosome', 'position', 'reference_allele', 'alternate_allele']))
             with closing(db.raw_connection()) as log_conn:
-                log_query(log_conn, st.user.sub, *search, allowed=True, result_count=variant_count)
+                log_query(log_conn, st.user.sub, *search, allowed=True, result_count=variant_count, vrs_id=search_vrs_id)
 
             if len(results) == 0:
                 st.warning(f"No common variants (MAF ≥ {min_maf_label}) to display for this search. Rarer variants are not shown and may still be present in DwarnaBio.")

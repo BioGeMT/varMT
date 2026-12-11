@@ -86,11 +86,12 @@ Records every search made on the web interface, for auditing and per-user rate l
 | id | bigint | Primary key |
 | queried_at | timestamptz | Time of the search |
 | user_id | text | Keycloak user id (`sub`) of the logged-in user |
-| search_type | text | `manual` or `csv` |
-| chromosome | text | Chromosome searched |
-| start_position | integer | Start of the searched window |
-| end_position | integer | End of the searched window |
+| search_type | text | `manual`, `csv` or `vrs` |
+| chromosome | text | Chromosome searched (empty for VRS ID searches) |
+| start_position | integer | Start of the searched window (empty for VRS ID searches) |
+| end_position | integer | End of the searched window (empty for VRS ID searches) |
 | gene_symbol | text | Gene filter, if any (manual searches only) |
+| vrs_id | text | VRS ID searched (VRS ID searches only) |
 | allowed | boolean | False if the search was blocked by a rate limit |
 | result_count | integer | Number of variants returned (empty for blocked searches) |
 

@@ -7,12 +7,12 @@ def insert_query_log():
     Record one search attempt.
 
     Parameter order: user_id, search_type, chromosome, start_position, end_position,
-    gene_symbol, allowed, result_count.
+    gene_symbol, vrs_id, allowed, result_count.
     """
     return """
     INSERT INTO query_log
-        (user_id, search_type, chromosome, start_position, end_position, gene_symbol, allowed, result_count)
-    VALUES (%s, %s, %s, %s, %s, %s, %s, %s);
+        (user_id, search_type, chromosome, start_position, end_position, gene_symbol, vrs_id, allowed, result_count)
+    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s);
     """
 
 def count_recent_queries():

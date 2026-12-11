@@ -18,9 +18,9 @@ def rate_limit_message(conn, user_id: str, limits: dict[str, int] = RATE_LIMITS)
     return None
 
 
-def log_query(conn, user_id: str, search_type: str, chromosome: str, start: int, end: int,
-              gene_symbol: str | None, allowed: bool, result_count: int | None = None) -> None:
+def log_query(conn, user_id: str, search_type: str, chromosome: str | None, start: int | None, end: int | None,
+              gene_symbol: str | None, allowed: bool, result_count: int | None = None, vrs_id: str | None = None) -> None:
     """Record one search attempt and commit it immediately."""
     with conn.cursor() as cur:
-        cur.execute(insert_query_log(), (user_id, search_type, chromosome, start, end, gene_symbol, allowed, result_count))
+        cur.execute(insert_query_log(), (user_id, search_type, chromosome, start, end, gene_symbol, vrs_id, allowed, result_count))
     conn.commit()

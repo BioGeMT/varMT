@@ -138,10 +138,11 @@ def create_tables(dbname: str, user: str, password: str, host: str) -> None:
                 queried_at TIMESTAMPTZ NOT NULL DEFAULT now(),
                 user_id TEXT NOT NULL,
                 search_type TEXT NOT NULL,
-                chromosome TEXT NOT NULL,
-                start_position INTEGER NOT NULL,
-                end_position INTEGER NOT NULL,
+                chromosome TEXT,
+                start_position INTEGER,
+                end_position INTEGER,
                 gene_symbol TEXT,
+                vrs_id TEXT,
                 allowed BOOLEAN NOT NULL,
                 result_count INTEGER
             );

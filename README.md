@@ -99,6 +99,7 @@ Every variant search requires a chromosome and an inclusive start/end interval
 of at most 5,000 bases (`end - start + 1`). Gene symbols and CSV rsIDs only narrow
 that interval. CSV rows must all fit within one 5 kb window on the same chromosome;
 unbounded gene searches and searches spanning multiple windows are rejected.
+A single variant can also be looked up by its GA4GH VRS Allele ID (`ga4gh:VA...`), without a window.
 
 Only variants with a minor allele frequency of at least `min_maf` (5%) are shown. Their alternate
 allele frequency is shown as a bin (for example `20% to <30%`), never as an exact value, and the
@@ -121,7 +122,7 @@ the database volume is kept.
 
 ### Search log and rate limits
 
-Every search on Advanced Search is recorded in the `query_log` table: time, the user's Keycloak id (`sub`, not the email), search type (manual or CSV), chromosome, start, end, gene, whether it was allowed, and the number of variants returned. The app can add rows but cannot change or delete them.
+Every search on Advanced Search is recorded in the `query_log` table: time, the user's Keycloak id (`sub`, not the email), search type (manual, CSV or VRS ID), chromosome, start, end, gene, VRS ID, whether it was allowed, and the number of variants returned. The app can add rows but cannot change or delete them.
 
 Before each search, the app counts the user's allowed searches in rolling windows and blocks the search if a limit is reached. Blocked attempts are logged too but do not count toward the limits. The limits are set in `config/browser_policy.yml`:
 

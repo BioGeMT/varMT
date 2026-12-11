@@ -38,7 +38,7 @@ def process_data(vcf_path: str, db_name: str, db_user: str, db_password: str, db
                 # Parse CSQ header once per file
                 csq_index = parse_csq_header(vcf.header) if 'CSQ' in vcf.header.info else None
                 if csq_index is None:
-                    logging.warning(f"{vcf_file} has no VEP CSQ annotation: genes, consequences and HGVS will not be stored")
+                    raise ValueError(f"{vcf_file} has no VEP CSQ annotation; annotate it with VEP before ingestion")
 
                 sample_count = len(vcf.header.samples)
                 cur.execute(insert_collection(), (sample_count,))

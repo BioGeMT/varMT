@@ -42,5 +42,5 @@ fi
 echo "OK: $TOTAL records already normalized."
 
 docker compose -f "$(dirname "$0")/../docker-compose.yml" run --rm \
-    -v "$VCF_PATH":/tmp/"$VCF_NAME":ro admin \
-    python3 /app/src/vcf2db.py -d varmt -u postgres -l db -i -v /tmp/"$VCF_NAME"
+    -v "$VCF_PATH":/tmp/"$VCF_NAME":ro "${REFERENCE_MOUNT[@]}" admin \
+    python3 /app/src/vcf2db.py -d varmt -u postgres -l db -i -v /tmp/"$VCF_NAME" -f "$REFERENCE"

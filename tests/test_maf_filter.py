@@ -26,7 +26,7 @@ def _collection(cur, sample_count):
 
 def _variant(cur, pos):
     cur.execute(insert_variant_location(), ('chrTest', pos, 'A', 'GRCh38'))
-    cur.execute(insert_variant(), (cur.fetchone()[0], None, 'T'))
+    cur.execute(insert_variant(), (cur.fetchone()[0], None, 'T', f'test:{pos}'))
     return cur.fetchone()[0]
 
 

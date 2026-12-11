@@ -26,7 +26,7 @@ def _insert_variant_with_frequency(cur, chrom, pos, ref, alt, genome, sample_cou
     cur.execute(insert_variant_location(), (chrom, pos, ref, genome))
     var_location_id = cur.fetchone()[0]
 
-    cur.execute(insert_variant(), (var_location_id, None, alt))
+    cur.execute(insert_variant(), (var_location_id, None, alt, f"test:{chrom}-{pos}-{ref}-{alt}"))
     variant_id = cur.fetchone()[0]
 
     cur.execute(insert_collection(), (sample_count,))

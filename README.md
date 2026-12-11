@@ -71,7 +71,7 @@ Run `docker compose up -d --build` again after changing `src/`, anything in `doc
 ./docker/ingest.sh /path/to/your.vcf /path/to/GRCh38.fa
 ```
 
-Input VCFs must be GRCh38, normalized with `bcftools norm -m -any -f GRCh38.fa` (one alternate allele per record, indels left-aligned) and then annotated with Ensembl VEP. The script first checks normalization against the FASTA (a local file with its `.fai` index, or a URL) and refuses files that are not normalized or whose reference alleles do not match it; files without a VEP `CSQ` annotation are refused at ingestion. The FASTA must use the same chromosome names as the VCF (`chr19` or `19`).
+Input VCFs must be GRCh38, normalized with `bcftools norm -m -any -f GRCh38.fa` (one alternate allele per record, indels left-aligned) and then annotated with Ensembl VEP. The script first checks normalization against the FASTA (a local file with its `.fai` index, or a URL) and refuses files that are not normalized or whose reference alleles do not match it; files without a VEP `CSQ` annotation are refused at ingestion. The FASTA must use the same chromosome names as the VCF (`chr19` or `19`). The same FASTA is used to compute a [GA4GH VRS](https://vrs.ga4gh.org/) ID for each variant, so its primary chromosomes must have the GRCh38 lengths; records on other contigs (alt, decoy) or with non-sequence alleles (`*`, `<DEL>`) are skipped with a warning.
 
 It then runs the ingestion in a temporary `admin` container (`docker compose run --rm admin ...`), with the VCF mounted read-only. Each call adds a new collection — run it once per VCF file.
 
@@ -197,12 +197,12 @@ The use of [.pgpass](https://www.postgresql.org/docs/current/libpq-pgpass.html) 
 
 With `.pgpass` (recommended):
 ```bash
-python3 src/vcf2db.py -d database_name -u username -l host -c -t -i -x -v path/to/vcf
+python3 src/vcf2db.py -d database_name -u username -l host -c -t -i -x -v path/to/vcf -f path/to/GRCh38.fa
 ```
 
 With password on command line:
 ```bash
-python3 src/vcf2db.py -d database_name -u username -p password -l host -c -t -i -x -v path/to/vcf
+python3 src/vcf2db.py -d database_name -u username -p password -l host -c -t -i -x -v path/to/vcf -f path/to/GRCh38.fa
 ```
 
 ### Web Interface
@@ -244,7 +244,8 @@ These arguments apply to both the Docker workflow (when calling `vcf2db.py` via 
 
 **Data Input:**
 - `-v, --vcf`: Path to VCF file or directory containing VCF files
-- `-r, --reference_genome`: Reference genome version (optional, default=GRCh38)
+- `-f, --fasta`: GRCh38 FASTA (local path or URL, indexed with `.fai`) used to compute VRS IDs (required with `-i`)
+- `-r, --reference_genome`: Reference genome version (optional, default=GRCh38; only GRCh38 is supported)
 
 ### Step-by-Step Workflow (Manual)
 
@@ -255,7 +256,7 @@ These arguments apply to both the Docker workflow (when calling `vcf2db.py` via 
 
 2. **Process VCF Files:**
    ```bash
-   python3 src/vcf2db.py -d myvariantdb -u postgres -l localhost -i -v data/
+   python3 src/vcf2db.py -d myvariantdb -u postgres -l localhost -i -v data/ -f path/to/GRCh38.fa
    ```
 
 3. **Create Indexes (after data loading):**
@@ -289,7 +290,7 @@ varMT/
 │   ├── create_reader_role.py    # Create/update the varmt_reader user and its grants
 │   ├── helpers.sh               # Shell functions used by start.sh (writes secrets.toml)
 │   ├── db_connection.yml        # In-container Streamlit DB config (host: db, user: varmt_reader)
-│   ├── ingest.sh                # Checks normalization, then runs vcf2db.py -i in a temporary admin container
+│   ├── ingest.sh                # Checks normalization, then runs vcf2db.py -i (with the FASTA, for VRS IDs) in a temporary admin container
 │   ├── indexing.sh              # Wrapper: run vcf2db.py -x in a temporary admin container
 │   └── keycloak/
 │       └── varmt-realm.json     # Keycloak realm imported on first start
@@ -309,6 +310,7 @@ varMT/
 │       ├── frequency_bins.py    # Frequency bins shown instead of exact frequencies
 │       ├── streamlit_db.py      # DatabaseClient for Streamlit queries
 │       ├── vep_utils.py         # VEP annotation parsing utilities
+│       ├── vrs.py               # GA4GH VRS IDs computed from the GRCh38 FASTA
 │       ├── csv_parser.py        # CSV/gene mapping file parser
 │       └── setup_logging.py     # Logging configuration
 ├── config/

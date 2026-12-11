@@ -22,8 +22,10 @@ def setup_args() -> Namespace:
 
     parser.add_argument("-r", "--reference_genome", help="Reference genome version (e.g., GRCh37, GRCh38)", default="GRCh38", required=False)
 
+    parser.add_argument("-f", "--fasta", help="GRCh38 FASTA (local path or URL, indexed with .fai) used to compute VRS IDs.", required=False)
+
     args = parser.parse_args()
-    if args.insert and not args.vcf:
-        parser.error("--vcf is required when using --insert")
+    if args.insert and not (args.vcf and args.fasta):
+        parser.error("--vcf and --fasta are required when using --insert")
 
     return args

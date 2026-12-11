@@ -70,6 +70,7 @@ def create_tables(dbname: str, user: str, password: str, host: str) -> None:
                 variant_location_id INTEGER NOT NULL,
                 rs_id TEXT,
                 alternate_allele TEXT NOT NULL,
+                vrs_id TEXT NOT NULL UNIQUE,
                 FOREIGN KEY (variant_location_id) REFERENCES variant_locations (id),
                 UNIQUE (variant_location_id, alternate_allele)
             );
@@ -159,8 +160,8 @@ def insert_variant() -> str:
     Returns the SQL query string for inserting or updating a variant in the 'variants' table.
     """
     variant_insert_query = """
-                            INSERT INTO variants (variant_location_id, rs_id, alternate_allele)
-                            VALUES (%s, %s, %s)
+                            INSERT INTO variants (variant_location_id, rs_id, alternate_allele, vrs_id)
+                            VALUES (%s, %s, %s, %s)
                             ON CONFLICT (variant_location_id, alternate_allele)
                             DO UPDATE SET id = variants.id
                             RETURNING id

@@ -36,6 +36,7 @@ Stores the actual genetic variants.
 | variant_location_id | integer | Foreign key to positions table |
 | rs_id | text | dbSNP reference SNP ID (when available) |
 | alternate_allele | text | Alternate sequence at this position |
+| vrs_id | text | [GA4GH VRS](https://vrs.ga4gh.org/) Allele ID (`ga4gh:VA...`), computed at ingestion from the GRCh38 FASTA; unique, so equivalent spellings of an allele cannot be stored twice |
 
 ### 3. collections
 Stores information about different sample collections/populations.

@@ -5,6 +5,7 @@ from vcf2db_cli import setup_args
 from utils.db_utils import *
 from utils.setup_logging import setup_logging
 from utils.chromosomes import normalize_chromosome
+from utils.vrs import FastaDataProxy, GRCH38, vrs_id
 from utils.vep_utils import parse_csq_header, extract_gene_symbols_from_csq, extract_rsid_from_csq, extract_annotations_from_csq
 
 import pysam
@@ -12,10 +13,14 @@ import psycopg2
 
 logger = setup_logging()
 
-def process_data(vcf_path: str, db_name: str, db_user: str, db_password: str, db_host: str, ref_genome: str) -> None:
+def process_data(vcf_path: str, db_name: str, db_user: str, db_password: str, db_host: str, ref_genome: str, fasta: str) -> None:
     """
     Process VCF files and insert data into the database.
     """
+    if ref_genome != 'GRCh38':
+        raise ValueError(f"Only GRCh38 is supported, not {ref_genome}")
+    data_proxy = FastaDataProxy(fasta)
+
     logging.info("Trying to process data")
     conn = psycopg2.connect(dbname=db_name, user=db_user, password=db_password, host=db_host)
     logging.info("Connected to the database")
@@ -44,9 +49,13 @@ def process_data(vcf_path: str, db_name: str, db_user: str, db_password: str, db
                 cur.execute(insert_collection(), (sample_count,))
                 collection_id = cur.fetchone()[0]
 
-                processed = 0
+                processed = skipped = 0
                 for record in vcf:
                     chromosome = normalize_chromosome(record.chrom)
+                    # VRS covers only sequence alleles on the primary chromosomes (no *, <DEL>, alt contigs)
+                    if chromosome not in GRCH38 or not record.alts or any(set(alt) - set('ACGTN') for alt in record.alts):
+                        skipped += 1
+                        continue
                     position = record.pos
                     reference = record.ref
 
@@ -71,7 +80,7 @@ def process_data(vcf_path: str, db_name: str, db_user: str, db_password: str, db
                         if not rs_id: #fall back to VCF ID column if not in CSQ
                             rs_id = record.id if record.id and record.id != '.' else None
 
-                        cur.execute(insert_variant(), (var_location_id, rs_id, alt_allele))
+                        cur.execute(insert_variant(), (var_location_id, rs_id, alt_allele, vrs_id(data_proxy, chromosome, position, reference, alt_allele)))
                         variant_id = cur.fetchone()[0]
 
                         if csq_annotations and csq_index:
@@ -113,6 +122,8 @@ def process_data(vcf_path: str, db_name: str, db_user: str, db_password: str, db
 
                 vcf.close()
                 conn.commit()
+                if skipped:
+                    logging.warning(f"Skipped {skipped} records of {vcf_file} outside the GRCh38 primary chromosomes or with non-sequence alleles")
                 logging.info(f"Successfully processed {vcf_file} with {processed} records.")
 
             except Exception as e:
@@ -140,7 +151,8 @@ def main() -> None:
             db_user=args.username,
             db_password=args.password,
             db_host=args.host,
-            ref_genome=args.reference_genome
+            ref_genome=args.reference_genome,
+            fasta=args.fasta
         )
 
     if args.indexes:

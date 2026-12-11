@@ -71,7 +71,7 @@ Run `docker compose up -d --build` again after changing `src/`, anything in `doc
 ./docker/ingest.sh /path/to/your.vcf /path/to/GRCh38.fa
 ```
 
-Input VCFs must be GRCh38, normalized with `bcftools norm -m -any -f GRCh38.fa` (one alternate allele per record, indels left-aligned) and then annotated with Ensembl VEP. The script first checks normalization against the FASTA (a local file with its `.fai` index, or a URL) and refuses files that are not normalized or whose reference alleles do not match it. The FASTA must use the same chromosome names as the VCF (`chr19` or `19`).
+Input VCFs must be GRCh38, normalized with `bcftools norm -m -any -f GRCh38.fa` (one alternate allele per record, indels left-aligned) and then annotated with Ensembl VEP. The script first checks normalization against the FASTA (a local file with its `.fai` index, or a URL) and refuses files that are not normalized or whose reference alleles do not match it; files without a VEP `CSQ` annotation are refused at ingestion. The FASTA must use the same chromosome names as the VCF (`chr19` or `19`).
 
 It then runs the ingestion in a temporary `admin` container (`docker compose run --rm admin ...`), with the VCF mounted read-only. Each call adds a new collection — run it once per VCF file.
 

@@ -68,10 +68,12 @@ Run `docker compose up -d --build` again after changing `src/`, anything in `doc
 ### 3. Ingest a VCF file
 
 ```bash
-./docker/ingest.sh /path/to/your.vcf
+./docker/ingest.sh /path/to/your.vcf /path/to/GRCh38.fa
 ```
 
-The script runs the ingestion in a temporary `admin` container (`docker compose run --rm admin ...`), with the VCF mounted read-only. Each call adds a new collection — run it once per VCF file.
+Input VCFs must be GRCh38, normalized with `bcftools norm -m -any -f GRCh38.fa` (one alternate allele per record, indels left-aligned) and then annotated with Ensembl VEP. The script first checks normalization against the FASTA (a local file with its `.fai` index, or a URL) and refuses files that are not normalized or whose reference alleles do not match it. The FASTA must use the same chromosome names as the VCF (`chr19` or `19`).
+
+It then runs the ingestion in a temporary `admin` container (`docker compose run --rm admin ...`), with the VCF mounted read-only. Each call adds a new collection — run it once per VCF file.
 
 ### 4. Create indexes (one-time, after first ingestion)
 
@@ -141,7 +143,7 @@ A user's `sub` is the *ID* shown in the Keycloak admin console (*varmt realm →
 
 ### Adding more collections
 
-Just run `./docker/ingest.sh /path/to/another.vcf` again — collections accumulate over time. No need to restart the containers or recreate indexes.
+Just run `./docker/ingest.sh /path/to/another.vcf /path/to/GRCh38.fa` again — collections accumulate over time. No need to restart the containers or recreate indexes.
 
 ### Keycloak realm
 
@@ -287,7 +289,7 @@ varMT/
 │   ├── create_reader_role.py    # Create/update the varmt_reader user and its grants
 │   ├── helpers.sh               # Shell functions used by start.sh (writes secrets.toml)
 │   ├── db_connection.yml        # In-container Streamlit DB config (host: db, user: varmt_reader)
-│   ├── ingest.sh                # Wrapper: run vcf2db.py -i in a temporary admin container
+│   ├── ingest.sh                # Checks normalization, then runs vcf2db.py -i in a temporary admin container
 │   ├── indexing.sh              # Wrapper: run vcf2db.py -x in a temporary admin container
 │   └── keycloak/
 │       └── varmt-realm.json     # Keycloak realm imported on first start
@@ -314,7 +316,7 @@ varMT/
 │   └── db_connection.yml        # Local Streamlit DB config (not tracked)
 ├── tests/                       # Pytest suite
 ├── res/
-│   ├── make_sample_vcf.sh       # Rebuilds the sample VCF (download + VEP)
+│   ├── make_sample_vcf.sh       # Rebuilds the sample VCF (download + normalize + VEP)
 │   └── data/
 │       └── subset_grch38.vep.vcf # Sample VCF, GRCh38, VEP-annotated
 └── docs/
@@ -329,4 +331,10 @@ varMT/
 
 ## Sample Data
 
-`res/data/subset_grch38.vep.vcf` holds 6 [1000 Genomes](http://www.internationalgenome.org/) samples (GRCh38, region `19:400000-500000`), annotated with Ensembl VEP. Ingest it with `./docker/ingest.sh res/data/subset_grch38.vep.vcf`; `./res/make_sample_vcf.sh` rebuilds it.
+`res/data/subset_grch38.vep.vcf` holds 6 [1000 Genomes](http://www.internationalgenome.org/) samples (GRCh38, region `chr19:400000-500000`), normalized and annotated with Ensembl VEP. Ingest it with:
+
+```bash
+./docker/ingest.sh res/data/subset_grch38.vep.vcf http://ftp.1000genomes.ebi.ac.uk/vol1/ftp/technical/reference/GRCh38_reference_genome/GRCh38_full_analysis_set_plus_decoy_hla.fa
+```
+
+`./res/make_sample_vcf.sh` rebuilds it and shows the expected order: normalize, then annotate with VEP.

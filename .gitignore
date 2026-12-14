@@ -58,3 +58,6 @@ config/db_connection.yml
 # Agents
 AGENTS.md
 CLAUDE.md
+
+# MkDocs build output
+site/

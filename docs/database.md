@@ -1,18 +1,12 @@
-# Genetic Variant Database Schema Documentation
-
-## Table of Contents
-- [Overview](#overview)
-- [E/R Diagram](#er-diagram)
-- [Table Descriptions](#table-descriptions)
-- [Relationship Explanations](#relationship-explanations)
-- [Sample Queries](#sample-queries)
+# Database schema
 
 ## Overview
 
 This database schema is designed to store genetic variants from VCF files, along with their frequencies across different collections (populations), while also enabling queries based on gene symbols.
+
 ## E/R Diagram
 
-![Database e/r diagram](ERschema.png "Title")
+![Database E/R diagram](ERschema.png)
 
 ## Table Descriptions
 

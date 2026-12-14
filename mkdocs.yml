@@ -1,0 +1,31 @@
+site_name: VarMT
+site_description: Aggregated genetic variant frequencies from VCF files, served through a web browser
+repo_url: https://github.com/BioGeMT/varMT
+site_url: https://biogemt.github.io/varMT/
+
+exclude_docs: |
+  figure*
+
+theme:
+  name: material
+  features:
+    - content.code.copy
+    - navigation.sections
+
+markdown_extensions:
+  - admonition
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Data ingestion: ingestion.md
+  - Browser policy: browser-policy.md
+  - Authentication: authentication.md
+  - Search log & rate limits: search-log.md
+  - Manual installation & CLI: manual-install.md
+  - Development: development.md
+  - Database schema: database.md
